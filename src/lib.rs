@@ -17,26 +17,26 @@ pub mod packet;
 #[cfg(target_os = "linux")]
 mod program;
 #[cfg(target_os = "linux")]
+pub mod relay_loop;
+#[cfg(target_os = "linux")]
 pub mod route;
+#[cfg(target_os = "linux")]
+pub mod rx_loop;
 #[cfg(target_os = "linux")]
 pub mod socket;
 #[cfg(target_os = "linux")]
 pub mod tx_loop;
 #[cfg(target_os = "linux")]
-pub mod relay_loop;
-#[cfg(target_os = "linux")]
-pub mod rx_loop;
-#[cfg(target_os = "linux")]
 pub mod umem;
 
 #[cfg(target_os = "linux")]
-pub use program::{load_xdp_program, insert_socket_into_xskmap};
+pub use program::{insert_socket_into_xskmap, load_xdp_program};
 use std::io;
-extern crate libc;
 extern crate aya;
-extern crate thiserror;
 extern crate caps;
 extern crate crossbeam_channel;
+extern crate libc;
+extern crate thiserror;
 
 #[cfg(target_os = "linux")]
 pub fn set_cpu_affinity(cpus: impl IntoIterator<Item = usize>) -> Result<(), io::Error> {

@@ -1,10 +1,7 @@
 // zero-copy event type for packet processing
 // stores UMEM offsets instead of copying packet data
 
-use {
-    solana_ledger::shred::ShredType,
-    std::time::SystemTime,
-};
+use {solana_ledger::shred::ShredType, std::time::SystemTime};
 
 /// ring buffer
 /// contains only metadata and UMEM offsets

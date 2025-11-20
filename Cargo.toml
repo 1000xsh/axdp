@@ -17,12 +17,12 @@ solana-client = "3.0.0"
 solana-commitment-config = "3.0"
 solana-ledger = { version = "3.0.0", features = ["agave-unstable-api"] }
 solana-sdk = "3.0.0"
-thiserror = "2.0.16"
+thiserror = { version = "2.0.16", default-features = false }
 tokio = "1.47.1"
 futures-util = "0.3.31"
 
+
 [target.'cfg(target_os = "linux")'.dependencies]
-# aya = { workspace = true }
 aya = "0.13"
 caps = "0.5.5"
 

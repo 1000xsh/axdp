@@ -5,10 +5,10 @@ use {
     std::{
         ffi::c_void,
         io,
+        iter::FromIterator,
         marker::PhantomData,
         ops::{Deref, DerefMut},
         ptr, slice,
-        iter::FromIterator,
     },
 };
 

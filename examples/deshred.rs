@@ -60,7 +60,10 @@ impl SlotShreds {
 
                 // debug: track DATA_COMPLETE markers
                 if is_data_complete {
-                    eprintln!("debug deshred: slot:{} idx:{} DATA_COMPLETE=true", self.slot, index);
+                    eprintln!(
+                        "debug deshred: slot:{} idx:{} DATA_COMPLETE=true",
+                        self.slot, index
+                    );
                 }
 
                 self.data_status[index] = if is_data_complete {
@@ -98,18 +101,19 @@ impl SlotShreds {
             let missing: Vec<usize> = (start..=end)
                 .filter(|&i| self.data_shreds[i].is_none())
                 .collect();
-            eprintln!("debug_deshred: slot:{} range:{}..={} missing_indices:{:?}",
-                      self.slot, start, end, missing);
+            eprintln!(
+                "debug_deshred: slot:{} range:{}..={} missing_indices:{:?}",
+                self.slot, start, end, missing
+            );
             return None;
         }
 
         // deshred the payload
-        let deshredded_payload = match Shredder::deshred(
-            shreds.iter().map(|s| s.as_ref().unwrap().payload()),
-        ) {
-            Ok(payload) => payload,
-            Err(_) => return None,
-        };
+        let deshredded_payload =
+            match Shredder::deshred(shreds.iter().map(|s| s.as_ref().unwrap().payload())) {
+                Ok(payload) => payload,
+                Err(_) => return None,
+            };
 
         // deserialize to entries. fix me: wincode ftw -> https://crates.io/crates/wincode
         let entries: Vec<solana_entry::entry::Entry> =
@@ -128,8 +132,14 @@ impl SlotShreds {
     /// find first complete segment: [0+ NotDataComplete, DataComplete]
     fn find_complete_segment(&self) -> Option<(usize, usize)> {
         // find first DataComplete
-        let end = self.data_status.iter().position(|s| *s == ShredStatus::DataComplete)?;
-        eprintln!("debug_deshred_segment: found DataComplete at index:{} for slot:{}", end, self.slot);
+        let end = self
+            .data_status
+            .iter()
+            .position(|s| *s == ShredStatus::DataComplete)?;
+        eprintln!(
+            "debug_deshred_segment: found DataComplete at index:{} for slot:{}",
+            end, self.slot
+        );
 
         // find start (after previous DataComplete or beginning)
         let start = if end == 0 {
@@ -175,20 +185,30 @@ impl DeshredManager {
         let slot = shred.slot();
 
         // debug: track slot management
-        static SLOT_DEBUG_COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        static SLOT_DEBUG_COUNTER: std::sync::atomic::AtomicUsize =
+            std::sync::atomic::AtomicUsize::new(0);
         let count = SLOT_DEBUG_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if count % 1000 == 0 {
-            eprintln!("debug_deshred_slot: processing slot:{} (total slots tracked:{})", slot, self.slots.len());
+            eprintln!(
+                "debug_deshred_slot: processing slot:{} (total slots tracked:{})",
+                slot,
+                self.slots.len()
+            );
         }
 
-        let slot_shreds = self.slots.entry(slot).or_insert_with(|| SlotShreds::new(slot));
+        let slot_shreds = self
+            .slots
+            .entry(slot)
+            .or_insert_with(|| SlotShreds::new(slot));
 
         if !slot_shreds.add_shred(shred) {
             return None; // duplicate shred
         }
 
         // try to deshred
-        slot_shreds.try_deshred().map(|(entries, payload)| (slot, entries, payload))
+        slot_shreds
+            .try_deshred()
+            .map(|(entries, payload)| (slot, entries, payload))
     }
 
     /// clean up old slots
