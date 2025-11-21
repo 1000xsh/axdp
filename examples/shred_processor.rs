@@ -1,4 +1,4 @@
-// 
+//
 // shreds from UDP payloads
 //
 // common header (83 bytes):
@@ -14,19 +14,28 @@ use {
     solana_ledger::shred::{Shred, ShredType},
     solana_sdk::clock::Slot,
     std::{
-        sync::{atomic::{AtomicUsize, Ordering}, Mutex},
+        sync::{
+            atomic::{AtomicUsize, Ordering},
+            Mutex,
+        },
         time::SystemTime,
     },
 };
 
 /// trait for deshred managers (allows both locked and lock-free implementations)
 pub trait DeshredTrait {
-    fn add_shred(&mut self, shred: Shred) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)>;
+    fn add_shred(
+        &mut self,
+        shred: Shred,
+    ) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)>;
 }
 
 // trait for Mutex<DeshredManager>. fix me
 impl DeshredTrait for Mutex<DeshredManager> {
-    fn add_shred(&mut self, shred: Shred) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)> {
+    fn add_shred(
+        &mut self,
+        shred: Shred,
+    ) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)> {
         self.lock().unwrap().add_shred(shred)
     }
 }
@@ -171,10 +180,7 @@ fn format_timestamp(timestamp: SystemTime) -> String {
             let minutes = (secs / 60) % 60;
             let seconds = secs % 60;
 
-            format!(
-                "{:02}:{:02}:{:02}.{:09}",
-                hours, minutes, seconds, nanos
-            )
+            format!("{:02}:{:02}:{:02}.{:09}", hours, minutes, seconds, nanos)
         }
         Err(_) => "INVALID_TIME".to_string(),
     }
@@ -202,7 +208,11 @@ where
         Ok(shred) => {
             // #[cfg(feature = "debug")]
             {
-                eprintln!("debug_shred_processor_parse: parsed shred slot:{} index:{}", shred.slot(), shred.index());
+                eprintln!(
+                    "debug_shred_processor_parse: parsed shred slot:{} index:{}",
+                    shred.slot(),
+                    shred.index()
+                );
                 stats.decoded.fetch_add(1, Ordering::Relaxed);
 
                 match packet.shred_type.unwrap() {
@@ -290,7 +300,11 @@ pub fn process_shred(packet: &PacketData, stats: &ShredStats, deshred_mgr: &Mute
 
     match parse_shred(&packet.payload) {
         Ok(shred) => {
-            eprintln!("debug_shred_processor_parse: parsed shred slot:{} index:{}", shred.slot(), shred.index());
+            eprintln!(
+                "debug_shred_processor_parse: parsed shred slot:{} index:{}",
+                shred.slot(),
+                shred.index()
+            );
             stats.decoded.fetch_add(1, Ordering::Relaxed);
 
             // update type-specific counters
@@ -322,13 +336,7 @@ pub fn process_shred(packet: &PacketData, stats: &ShredStats, deshred_mgr: &Mute
                     for transaction in &entry.transactions {
                         if !transaction.signatures.is_empty() {
                             let sig = transaction.signatures[0];
-                            eprintln!(
-                                "TX [{}] slot:{} entry:{} sig:{}",
-                                ts,
-                                slot,
-                                entry_idx,
-                                sig
-                            );
+                            eprintln!("TX [{}] slot:{} entry:{} sig:{}", ts, slot, entry_idx, sig);
                         }
                     }
                 }

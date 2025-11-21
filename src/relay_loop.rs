@@ -4,19 +4,19 @@
 
 use {
     crate::{
-        load_xdp_program,
-        program::insert_socket_into_xskmap,
         // shred_worker::{create_single_worker, publish_shred_zerocopy},
         device::{NetworkDevice, QueueId, RingSizes},
+        load_xdp_program,
         netlink::MacAddress,
         packet::{
             write_eth_header, write_ip_header, write_udp_header, ETH_HEADER_SIZE, IP_HEADER_SIZE,
             UDP_HEADER_SIZE,
         },
+        program::insert_socket_into_xskmap,
         route::Router,
         set_cpu_affinity,
         // shred_processor::{parse_shred_type, ShredStats},
-        socket::{Socket, Rx, Tx},
+        socket::{Rx, Socket, Tx},
         umem::{Frame as _, FrameOffset, PageAlignedMemory, SliceUmem, SliceUmemFrame, Umem as _},
     },
     caps::{
@@ -85,12 +85,16 @@ pub fn relay_loop(
     set_current_thread_sched_fifo(max).unwrap();
 
     // load XDP program with XSKMAP for zero-copy redirection
-    eprintln!("loading XDP_REDIRECT program on interface {} (if_index: {})", dev.name(), dev.if_index());
+    eprintln!(
+        "loading XDP_REDIRECT program on interface {} (if_index: {})",
+        dev.name(),
+        dev.if_index()
+    );
     let mut xdp_program = match load_xdp_program(dev.if_index()) {
         Ok(prog) => {
             eprintln!("XDP program loaded successfully");
             prog
-        },
+        }
         Err(e) => {
             eprintln!("failed to load XDP program: {}", e);
             eprintln!(" make sure you have CAP_BPF and CAP_NET_ADMIN capabilities");
@@ -100,7 +104,10 @@ pub fn relay_loop(
     };
 
     // create bidirectional AF_XDP socket for both RX and TX
-    eprintln!("creating bidirectional AF_XDP socket on queue {}", queue_id.0);
+    eprintln!(
+        "creating bidirectional AF_XDP socket on queue {}",
+        queue_id.0
+    );
     let Ok((mut socket, rx, tx)) = Socket::new(
         queue,
         umem,
@@ -117,7 +124,10 @@ pub fn relay_loop(
     // get socket file descriptor and insert into XSKMAP
     // this binds the AF_XDP socket to this queue for XDP_REDIRECT
     let socket_fd = socket.as_fd().as_raw_fd();
-    eprintln!("inserting socket FD {} into XSKMAP for queue {}", socket_fd, queue_id.0);
+    eprintln!(
+        "inserting socket FD {} into XSKMAP for queue {}",
+        socket_fd, queue_id.0
+    );
     match insert_socket_into_xskmap(&mut xdp_program, queue_id.0 as u32, socket_fd) {
         Ok(()) => eprintln!("socket successfully bound to XDP program via XSKMAP"),
         Err(e) => {
@@ -131,10 +141,16 @@ pub fn relay_loop(
     // get UMEM base pointer for zero-copy access
     let umem_base = umem.as_ptr();
 
-    let Rx { mut fill, ring: rx_ring } = rx;
+    let Rx {
+        mut fill,
+        ring: rx_ring,
+    } = rx;
     let mut rx_ring = rx_ring.expect("RX ring must exist");
 
-    let Tx { mut completion, ring: tx_ring } = tx;
+    let Tx {
+        mut completion,
+        ring: tx_ring,
+    } = tx;
     let mut tx_ring = tx_ring.expect("TX ring must exist");
 
     let router = Router::new().expect("failed to create router");
@@ -192,13 +208,25 @@ pub fn relay_loop(
     let mut total_packets = 0usize;
     // let mut total_shreds = 0usize;
 
-    eprintln!("waiting for packets on {} queue {}...", dev.name(), queue_id.0);
+    eprintln!(
+        "waiting for packets on {} queue {}...",
+        dev.name(),
+        queue_id.0
+    );
 
     // debug: print initial ring states
     eprintln!("initial ring states:");
-    eprintln!("  rx ring capacity: {}, available: {}", rx_ring.capacity(), rx_ring.available());
+    eprintln!(
+        "  rx ring capacity: {}, available: {}",
+        rx_ring.capacity(),
+        rx_ring.available()
+    );
     eprintln!("  fill ring available: {}", fill.available());
-    eprintln!("  tx ring capacity: {}, available: {}", tx_ring.capacity(), tx_ring.available());
+    eprintln!(
+        "  tx ring capacity: {}, available: {}",
+        tx_ring.capacity(),
+        tx_ring.available()
+    );
     eprintln!("  UMEM base pointer: {:p}", umem_base);
 
     // let mut debug_counter = 0u64;
@@ -291,7 +319,7 @@ pub fn relay_loop(
             //     format!("{}.{}.{}.{}", dst_ip_arr[0], dst_ip_arr[1], dst_ip_arr[2], dst_ip_arr[3]),
             //     dst_port
             //     // timestamp
-            // );            
+            // );
 
             // once decoded (slow), we can filter based on fees or block any spammer directly or just decode the shreds
             // dont parse directly and instead use disruptor, below is an example
@@ -324,10 +352,12 @@ pub fn relay_loop(
             // }
 
             // forward packet if configured (reuse same UMEM frame)
-            if let (Some(dest_ip), Some(dest_port), Some(dest_mac)) = (dest_ip, dest_port, dest_mac) {
+            if let (Some(dest_ip), Some(dest_port), Some(dest_mac)) = (dest_ip, dest_port, dest_mac)
+            {
                 // modify headers in-place (zero-copy)
                 // safety: we have exclusive access to this UMEM frame
-                let packet_mut = unsafe { std::slice::from_raw_parts_mut(packet_ptr as *mut u8, packet_len) };
+                let packet_mut =
+                    unsafe { std::slice::from_raw_parts_mut(packet_ptr as *mut u8, packet_len) };
 
                 // Update Ethernet header
                 write_eth_header(packet_mut, &src_mac.0, &dest_mac.0);

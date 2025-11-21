@@ -1,6 +1,6 @@
 extern crate agave_xdp;
-extern crate clap;
 extern crate caps;
+extern crate clap;
 
 use {
     agave_xdp::{
@@ -37,7 +37,6 @@ struct Opt {
 
     #[arg(long, default_value = "2")]
     cpu: usize,
-
     // #[arg(long)]
     // decoder_cpu: Option<usize>,
 }
@@ -65,7 +64,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (Some(ip), Some(port)) => (Some(ip.parse::<Ipv4Addr>()?), Some(port)),
         (None, None) => (None, None),
         _ => {
-            eprintln!("error: both --dest-ip and --dest-port must be specified together, or neither");
+            eprintln!(
+                "error: both --dest-ip and --dest-port must be specified together, or neither"
+            );
             std::process::exit(1);
         }
     };
@@ -76,12 +77,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("invalid MAC address format. use: aa:bb:cc:dd:ee:ff");
             std::process::exit(1);
         }
-        let mac_bytes: Result<Vec<u8>, _> = parts
-            .iter()
-            .map(|p| u8::from_str_radix(p, 16))
-            .collect();
+        let mac_bytes: Result<Vec<u8>, _> =
+            parts.iter().map(|p| u8::from_str_radix(p, 16)).collect();
         match mac_bytes {
-            Ok(bytes) => Some(MacAddress([bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]])),
+            Ok(bytes) => Some(MacAddress([
+                bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5],
+            ])),
             Err(_) => {
                 eprintln!("invalid MAC address format. use hex: aa:bb:cc:dd:ee:ff");
                 std::process::exit(1);
@@ -92,10 +93,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     if let (Some(ip), Some(port)) = (dest_ip, dest_port) {
-        println!("starting on {} forwarding to {}:{}", opt.interface, ip, port);
+        println!(
+            "starting on {} forwarding to {}:{}",
+            opt.interface, ip, port
+        );
         if let Some(ref mac) = dest_mac {
-            println!("destination MAC: {:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}",
-                mac.0[0], mac.0[1], mac.0[2], mac.0[3], mac.0[4], mac.0[5]);
+            println!(
+                "destination MAC: {:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}",
+                mac.0[0], mac.0[1], mac.0[2], mac.0[3], mac.0[4], mac.0[5]
+            );
         }
     } else {
         println!("starting on {}", opt.interface);

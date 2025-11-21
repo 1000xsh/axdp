@@ -82,18 +82,22 @@ pub struct PacketPool {
 
 impl PacketPool {
     pub fn new() -> &'static Self {
-        let packets = Box::new([(); POOL_SIZE].map(|_| UnsafeCell::new(PacketBuffer {
-            data: [0u8; MAX_PACKET_SIZE],
-            len: 0,
-        })));
+        let packets = Box::new([(); POOL_SIZE].map(|_| {
+            UnsafeCell::new(PacketBuffer {
+                data: [0u8; MAX_PACKET_SIZE],
+                len: 0,
+            })
+        }));
 
-        let meta = Box::new([(); POOL_SIZE].map(|_| UnsafeCell::new(PacketMeta {
-            src_ip: [0; 4],
-            src_port: 0,
-            dst_ip: [0; 4],
-            dst_port: 0,
-            timestamp: SystemTime::UNIX_EPOCH,
-        })));
+        let meta = Box::new([(); POOL_SIZE].map(|_| {
+            UnsafeCell::new(PacketMeta {
+                src_ip: [0; 4],
+                src_port: 0,
+                dst_ip: [0; 4],
+                dst_port: 0,
+                timestamp: SystemTime::UNIX_EPOCH,
+            })
+        }));
 
         let free_mask = Box::new([(); POOL_SIZE / 64].map(|_| AtomicUsize::new(!0)));
 
@@ -107,7 +111,9 @@ impl PacketPool {
 
     /// acquire a packet from the pool (lock-free)
     #[inline]
-    pub fn acquire(&'static self) -> Option<(&'static mut PacketBuffer, &'static mut PacketMeta, usize)> {
+    pub fn acquire(
+        &'static self,
+    ) -> Option<(&'static mut PacketBuffer, &'static mut PacketMeta, usize)> {
         let start_idx = self.next_search.load(Ordering::Relaxed) % (POOL_SIZE / 64);
 
         for offset in 0..POOL_SIZE / 64 {
@@ -129,14 +135,13 @@ impl PacketPool {
 
                 // try to claim it
                 let new_mask = current & !(1 << bit_pos);
-                if mask.compare_exchange_weak(
-                    current,
-                    new_mask,
-                    Ordering::Release,
-                    Ordering::Relaxed,
-                ).is_ok() {
+                if mask
+                    .compare_exchange_weak(current, new_mask, Ordering::Release, Ordering::Relaxed)
+                    .is_ok()
+                {
                     let packet_idx = idx * 64 + bit_pos;
-                    self.next_search.store((idx + 1) % (POOL_SIZE / 64), Ordering::Relaxed);
+                    self.next_search
+                        .store((idx + 1) % (POOL_SIZE / 64), Ordering::Relaxed);
 
                     // safe because we have exclusive access via atomic bit
                     unsafe {

@@ -9,6 +9,7 @@ use {
         SIOCETHTOOL, SIOCGIFADDR, SIOCGIFHWADDR, SOCK_DGRAM,
     },
     std::{
+        convert::TryInto,
         ffi::{c_char, CStr, CString},
         io::{self, ErrorKind},
         marker::PhantomData,
@@ -17,7 +18,6 @@ use {
         os::fd::{AsRawFd as _, FromRawFd as _, OwnedFd, RawFd},
         ptr, slice,
         sync::atomic::{AtomicU32, Ordering},
-        convert::TryInto,
     },
 };
 

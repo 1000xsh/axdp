@@ -1,17 +1,26 @@
-#### work in progress
+# AXDP
 
-### build ebpf
-```chmod +x ./xdp-bpf/build_ebpf.sh```
+> [!CAUTION]
+> work in progress
 
-```./xdp-bpf/build_ebpf.sh```
+### Build eBPF
 
-### run as sudo
-```sudo env "PATH=$PATH" cargo run --example relay -- --interface IFACE --cpu 2 --zero-copy --queue 0```
+```sh
+chmod +x ./xdp-bpf/build_ebpf.sh
 
+./xdp-bpf/build_ebpf.sh
+```
 
-#### references, the perf goat of solana
-https://github.com/alessandrod/solana/tree/xdp-examples/xdp/src
+### Run
 
+```sh
+sudo env "PATH=$PATH" cargo run --example relay -- --interface IFACE --cpu 2 --zero-copy --queue 0
+```
 
-#### nic
-tested on mellanox MT27710
+#### References
+
+- [the perf goat of solana - alessandrod](https://github.com/alessandrod/solana/tree/xdp-examples/xdp/src)
+
+#### NIC
+
+tested on **mellanox MT27710**

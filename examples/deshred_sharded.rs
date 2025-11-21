@@ -12,8 +12,8 @@ use {
 };
 
 // use smaller arrays for better cache locality
-const SLOT_WINDOW_SIZE: usize = 128;  // track 128 slots
-const MAX_SHREDS_PER_SLOT: usize = 512;  // most slots use <100 shreds
+const SLOT_WINDOW_SIZE: usize = 128; // track 128 slots
+const MAX_SHREDS_PER_SLOT: usize = 512; // most slots use <100 shreds
 
 /// compact shred tracking with better cache locality
 pub struct SlotShrdsCompact {
@@ -23,7 +23,7 @@ pub struct SlotShrdsCompact {
     // store only received shreds in a vec
     shreds: Vec<Option<Shred>>,
     // track segment boundaries
-    segment_ends: Vec<u32>,  // indices of DataComplete shreds
+    segment_ends: Vec<u32>, // indices of DataComplete shreds
     last_processed: u32,
 }
 
@@ -32,7 +32,7 @@ impl SlotShrdsCompact {
         Self {
             slot,
             received_mask: [0; MAX_SHREDS_PER_SLOT / 64],
-            shreds: Vec::with_capacity(100),  // pre-allocate typical size
+            shreds: Vec::with_capacity(100), // pre-allocate typical size
             segment_ends: Vec::with_capacity(4),
             last_processed: 0,
         }
@@ -51,14 +51,15 @@ impl SlotShrdsCompact {
         let mask = 1u64 << bit_idx;
 
         if self.received_mask[word_idx] & mask != 0 {
-            return false;  // already have this shred
+            return false; // already have this shred
         }
 
         // mark as received
         self.received_mask[word_idx] |= mask;
 
         // track DataComplete boundaries
-        if shred.shred_type() == ShredType::Data && (shred.data_complete() || shred.last_in_slot()) {
+        if shred.shred_type() == ShredType::Data && (shred.data_complete() || shred.last_in_slot())
+        {
             self.segment_ends.push(index as u32);
         }
 
@@ -88,7 +89,7 @@ impl SlotShrdsCompact {
             let word_idx = idx / 64;
             let bit_idx = idx % 64;
             if self.received_mask[word_idx] & (1u64 << bit_idx) == 0 {
-                return None;  // Missing shred
+                return None; // Missing shred
             }
         }
 
@@ -103,7 +104,9 @@ impl SlotShrdsCompact {
 
         if let Ok(deshredded) = solana_ledger::shred::Shredder::deshred(payloads.into_iter()) {
             // replace with wincode -> https://crates.io/crates/wincode
-            if let Ok(entries) = bincode::deserialize::<Vec<solana_entry::entry::Entry>>(&deshredded) {
+            if let Ok(entries) =
+                bincode::deserialize::<Vec<solana_entry::entry::Entry>>(&deshredded)
+            {
                 // mark segment as processed
                 self.segment_ends.remove(0);
                 self.last_processed = (end_idx + 1) as u32;
@@ -138,7 +141,10 @@ impl DeshredManagerLocal {
 
     /// add shred without any locking
     #[inline]
-    pub fn add_shred(&mut self, shred: Shred) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)> {
+    pub fn add_shred(
+        &mut self,
+        shred: Shred,
+    ) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)> {
         let slot = shred.slot();
         let slot_idx = (slot as usize) % SLOT_WINDOW_SIZE;
 
@@ -156,11 +162,12 @@ impl DeshredManagerLocal {
         };
 
         if !slot_shreds.add_shred(shred) {
-            return None;  // duplicate
+            return None; // duplicate
         }
 
         // try to deshred
-        slot_shreds.try_deshred_fast()
+        slot_shreds
+            .try_deshred_fast()
             .map(|(entries, payload)| (slot, entries, payload))
     }
 
@@ -182,7 +189,10 @@ impl DeshredManagerLocal {
 // trait for lock-free manager
 impl DeshredTrait for DeshredManagerLocal {
     #[inline]
-    fn add_shred(&mut self, shred: Shred) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)> {
+    fn add_shred(
+        &mut self,
+        shred: Shred,
+    ) -> Option<(Slot, Vec<solana_entry::entry::Entry>, Vec<u8>)> {
         self.add_shred(shred)
     }
 }
